@@ -1,22 +1,35 @@
 openapi: 3.1.0
 info:
-  # Do not change the title, if the title changes, the import paths will be broken
   title: Api
   version: 0.1.0
-  description: API specification
+  description: Myanmar Telegram Points App API
 servers:
   - url: /api
     description: Base API path
 tags:
   - name: health
     description: Health operations
+  - name: auth
+    description: Authentication
+  - name: users
+    description: User management
+  - name: tasks
+    description: Task management
+  - name: daily-login
+    description: Daily login rewards
+  - name: game
+    description: Game plays
+  - name: leaderboard
+    description: Leaderboard
+  - name: withdrawals
+    description: Withdrawal requests
+
 paths:
   /healthz:
     get:
       operationId: healthCheck
       tags: [health]
       summary: Health check
-      description: Returns server health status
       responses:
         "200":
           description: Healthy
@@ -24,6 +37,212 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/HealthStatus"
+
+  /auth/telegram:
+    post:
+      operationId: authTelegram
+      tags: [auth]
+      summary: Authenticate with Telegram init data
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/TelegramAuthInput"
+      responses:
+        "200":
+          description: Authenticated user
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AuthResponse"
+        "400":
+          description: Invalid init data
+
+  /users/me:
+    get:
+      operationId: getMe
+      tags: [users]
+      summary: Get current user profile
+      responses:
+        "200":
+          description: Current user
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/User"
+        "401":
+          description: Unauthorized
+
+  /users/me/stats:
+    get:
+      operationId: getMyStats
+      tags: [users]
+      summary: Get current user stats
+      responses:
+        "200":
+          description: User stats
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/UserStats"
+
+  /daily-login:
+    get:
+      operationId: getDailyLoginStatus
+      tags: [daily-login]
+      summary: Get daily login status and streak
+      responses:
+        "200":
+          description: Daily login status
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/DailyLoginStatus"
+    post:
+      operationId: claimDailyLogin
+      tags: [daily-login]
+      summary: Claim daily login reward
+      responses:
+        "200":
+          description: Reward claimed
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/DailyLoginResult"
+        "400":
+          description: Already claimed today
+
+  /tasks:
+    get:
+      operationId: listTasks
+      tags: [tasks]
+      summary: List all available tasks
+      responses:
+        "200":
+          description: List of tasks
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Task"
+
+  /tasks/{taskId}/complete:
+    post:
+      operationId: completeTask
+      tags: [tasks]
+      summary: Mark a task as completed
+      parameters:
+        - name: taskId
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Task completed
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/TaskCompletionResult"
+        "400":
+          description: Already completed or invalid
+
+  /referrals:
+    get:
+      operationId: getReferralInfo
+      tags: [users]
+      summary: Get referral info and list of referred users
+      responses:
+        "200":
+          description: Referral info
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ReferralInfo"
+
+  /game/play:
+    post:
+      operationId: recordGamePlay
+      tags: [game]
+      summary: Record a game play and earn points
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/GamePlayInput"
+      responses:
+        "200":
+          description: Game play recorded
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/GamePlayResult"
+        "400":
+          description: Daily limit reached
+
+  /game/status:
+    get:
+      operationId: getGameStatus
+      tags: [game]
+      summary: Get today's game play status and remaining plays
+      responses:
+        "200":
+          description: Game status
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/GameStatus"
+
+  /leaderboard:
+    get:
+      operationId: getLeaderboard
+      tags: [leaderboard]
+      summary: Get top users leaderboard
+      responses:
+        "200":
+          description: Leaderboard
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Leaderboard"
+
+  /withdrawals:
+    get:
+      operationId: listWithdrawals
+      tags: [withdrawals]
+      summary: Get withdrawal history for current user
+      responses:
+        "200":
+          description: Withdrawal history
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Withdrawal"
+    post:
+      operationId: createWithdrawal
+      tags: [withdrawals]
+      summary: Request a withdrawal
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/WithdrawalInput"
+      responses:
+        "201":
+          description: Withdrawal request created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Withdrawal"
+        "400":
+          description: Insufficient points or invalid request
+
 components:
   schemas:
     HealthStatus:
@@ -31,6 +250,257 @@ components:
       properties:
         status:
           type: string
-      required:
-        - status
+      required: [status]
 
+    TelegramAuthInput:
+      type: object
+      required: [initData]
+      properties:
+        initData:
+          type: string
+          description: Telegram WebApp init data string
+        referralCode:
+          type: ["string", "null"]
+
+    AuthResponse:
+      type: object
+      required: [user, token]
+      properties:
+        user:
+          $ref: "#/components/schemas/User"
+        token:
+          type: string
+
+    User:
+      type: object
+      required: [id, telegramId, firstName, points, referralCode, createdAt]
+      properties:
+        id:
+          type: integer
+        telegramId:
+          type: string
+        firstName:
+          type: string
+        lastName:
+          type: ["string", "null"]
+        username:
+          type: ["string", "null"]
+        photoUrl:
+          type: ["string", "null"]
+        points:
+          type: integer
+        referralCode:
+          type: string
+        createdAt:
+          type: string
+
+    UserStats:
+      type: object
+      required: [totalPoints, rank, referralCount, tasksCompleted, streak, totalGamePlays]
+      properties:
+        totalPoints:
+          type: integer
+        rank:
+          type: integer
+        referralCount:
+          type: integer
+        tasksCompleted:
+          type: integer
+        streak:
+          type: integer
+        totalGamePlays:
+          type: integer
+
+    DailyLoginStatus:
+      type: object
+      required: [claimedToday, streak, nextReward, pointsHistory]
+      properties:
+        claimedToday:
+          type: boolean
+        streak:
+          type: integer
+        nextReward:
+          type: integer
+        pointsHistory:
+          type: array
+          items:
+            $ref: "#/components/schemas/DailyLoginEntry"
+
+    DailyLoginEntry:
+      type: object
+      required: [date, points, claimed]
+      properties:
+        date:
+          type: string
+        points:
+          type: integer
+        claimed:
+          type: boolean
+
+    DailyLoginResult:
+      type: object
+      required: [pointsEarned, newTotal, streak]
+      properties:
+        pointsEarned:
+          type: integer
+        newTotal:
+          type: integer
+        streak:
+          type: integer
+
+    Task:
+      type: object
+      required: [id, title, description, type, rewardPoints, isActive, completed]
+      properties:
+        id:
+          type: integer
+        title:
+          type: string
+        description:
+          type: string
+        type:
+          type: string
+          enum: [join_channel, follow, watch, share, quiz]
+        rewardPoints:
+          type: integer
+        channelUrl:
+          type: ["string", "null"]
+        isActive:
+          type: boolean
+        completed:
+          type: boolean
+        completedAt:
+          type: ["string", "null"]
+
+    TaskCompletionResult:
+      type: object
+      required: [pointsEarned, newTotal]
+      properties:
+        pointsEarned:
+          type: integer
+        newTotal:
+          type: integer
+
+    ReferralInfo:
+      type: object
+      required: [referralCode, referralLink, totalReferrals, totalPointsEarned, referredUsers]
+      properties:
+        referralCode:
+          type: string
+        referralLink:
+          type: string
+        totalReferrals:
+          type: integer
+        totalPointsEarned:
+          type: integer
+        referredUsers:
+          type: array
+          items:
+            $ref: "#/components/schemas/ReferredUser"
+
+    ReferredUser:
+      type: object
+      required: [firstName, joinedAt, pointsEarned]
+      properties:
+        firstName:
+          type: string
+        username:
+          type: ["string", "null"]
+        joinedAt:
+          type: string
+        pointsEarned:
+          type: integer
+
+    GamePlayInput:
+      type: object
+      required: [score]
+      properties:
+        score:
+          type: integer
+
+    GamePlayResult:
+      type: object
+      required: [pointsEarned, newTotal, playsRemaining]
+      properties:
+        pointsEarned:
+          type: integer
+        newTotal:
+          type: integer
+        playsRemaining:
+          type: integer
+
+    GameStatus:
+      type: object
+      required: [playsToday, maxPlays, playsRemaining, totalPointsToday]
+      properties:
+        playsToday:
+          type: integer
+        maxPlays:
+          type: integer
+        playsRemaining:
+          type: integer
+        totalPointsToday:
+          type: integer
+
+    LeaderboardEntry:
+      type: object
+      required: [rank, firstName, points]
+      properties:
+        rank:
+          type: integer
+        firstName:
+          type: string
+        username:
+          type: ["string", "null"]
+        photoUrl:
+          type: ["string", "null"]
+        points:
+          type: integer
+        isCurrentUser:
+          type: boolean
+
+    Leaderboard:
+      type: object
+      required: [entries, myRank, myPoints]
+      properties:
+        entries:
+          type: array
+          items:
+            $ref: "#/components/schemas/LeaderboardEntry"
+        myRank:
+          type: integer
+        myPoints:
+          type: integer
+
+    WithdrawalInput:
+      type: object
+      required: [points, walletAddress, method]
+      properties:
+        points:
+          type: integer
+          minimum: 1000
+        walletAddress:
+          type: string
+        method:
+          type: string
+          enum: [kpay, wavepay, cbpay, usdt]
+
+    Withdrawal:
+      type: object
+      required: [id, points, walletAddress, method, status, createdAt]
+      properties:
+        id:
+          type: integer
+        points:
+          type: integer
+        walletAddress:
+          type: string
+        method:
+          type: string
+        status:
+          type: string
+          enum: [pending, approved, rejected]
+        createdAt:
+          type: string
+        processedAt:
+          type: ["string", "null"]

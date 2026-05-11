@@ -1,10 +1,11 @@
-# [Project name]
+# PointsPaw
 
-_Replace the heading above with the project's name, and this line with one sentence describing what this app does for users._
+A Telegram Mini App where Myanmar users earn points by playing games, logging in daily, completing tasks, and inviting friends — then withdraw points as real money via KPay, WavePay, CBPay, or USDT.
 
 ## Run & Operate
 
-- `pnpm --filter @workspace/api-server run dev` — run the API server (port 5000)
+- `pnpm --filter @workspace/api-server run dev` — run the API server (port 8080)
+- `pnpm --filter @workspace/tg-app run dev` — run the frontend (port 23764)
 - `pnpm run typecheck` — full typecheck across all packages
 - `pnpm run build` — typecheck + build all packages
 - `pnpm --filter @workspace/api-spec run codegen` — regenerate API hooks and Zod schemas from the OpenAPI spec
@@ -14,6 +15,7 @@ _Replace the heading above with the project's name, and this line with one sente
 ## Stack
 
 - pnpm workspaces, Node.js 24, TypeScript 5.9
+- Frontend: React + Vite + Tailwind CSS + Framer Motion
 - API: Express 5
 - DB: PostgreSQL + Drizzle ORM
 - Validation: Zod (`zod/v4`), `drizzle-zod`
@@ -22,23 +24,46 @@ _Replace the heading above with the project's name, and this line with one sente
 
 ## Where things live
 
-_Populate as you build — short repo map plus pointers to the source-of-truth file for DB schema, API contracts, theme files, etc._
+- **OpenAPI spec**: `lib/api-spec/openapi.yaml`
+- **DB schema**: `lib/db/src/schema/`
+- **API routes**: `artifacts/api-server/src/routes/`
+- **Auth middleware**: `artifacts/api-server/src/middlewares/auth.ts`
+- **Frontend pages**: `artifacts/tg-app/src/pages/`
+- **Auth context**: `artifacts/tg-app/src/contexts/AuthContext.tsx`
+- **Theme/CSS**: `artifacts/tg-app/src/index.css`
 
 ## Architecture decisions
 
-_Populate as you build — non-obvious choices a reader couldn't infer from the code (3-5 bullets)._
+- Token auth using base64-encoded JSON (simple, no JWT library needed for MVP). Replace with proper JWT before production.
+- Telegram initData is parsed but not verified server-side (no bot token). Add HMAC verification before production.
+- Points are integers in the DB. Exchange rate to MMK should be defined before enabling withdrawals.
+- Daily login streak is calculated by checking consecutive dates in `daily_logins` table.
+- Referral bonus (500 pts) is awarded to referrer when new user registers using their code.
 
 ## Product
 
-_Describe the high-level user-facing capabilities of this app once they exist._
+- **Home**: Points balance, streak, rank, quick action buttons
+- **Game**: Tap game — 5 plays/day, 50+ bonus points per play based on score
+- **Tasks**: Join channels, follow, watch, share — each earns points once
+- **Daily Login**: 7-day calendar, streak rewards (100–500 pts)
+- **Referral**: Unique referral link/code, 500 pts per invited friend
+- **Leaderboard**: Top 50 users ranked by points, current user's rank shown
+- **Withdraw**: KPay / WavePay / CBPay / USDT, min 1,000 pts, history shown
+- **Profile**: User stats, referral code, quick links
 
 ## User preferences
 
-_Populate as you build — explicit user instructions worth remembering across sessions._
+- Target audience: Myanmar people using Telegram
+- UI language: English (with Myanmar payment methods: KPay, WavePay, CBPay)
+- Dark theme with gold (#f5c842) accent
 
 ## Gotchas
 
-_Populate as you build — sharp edges, "always run X before Y" rules._
+- Always run `pnpm --filter @workspace/api-spec run codegen` after changing `openapi.yaml`
+- Always run `pnpm --filter @workspace/db run push` after changing DB schema
+- The auth token is stored in `localStorage` as `"auth_token"`
+- In dev (no Telegram), the auth uses a test user with telegramId=123456789
+- Minimum withdrawal is 1,000 points
 
 ## Pointers
 
