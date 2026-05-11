@@ -69,7 +69,7 @@ export function Game() {
   }, [isPlaying, moveTarget]);
 
   const startGame = () => {
-    if ((gameStatus?.playsRemaining ?? 0) <= 0) return;
+    if (gameStatus && gameStatus.playsRemaining <= 0) return;
     setScore(0);
     setTimeLeft(15);
     setLastResult(null);
@@ -78,8 +78,10 @@ export function Game() {
     window.Telegram?.WebApp?.HapticFeedback?.impactOccurred("medium");
   };
 
-  const playsRemaining = gameStatus?.playsRemaining ?? 0;
+  // Only treat as 0 when we have confirmed data; default to max while loading
   const maxPlays = gameStatus?.maxPlays ?? 5;
+  const playsRemaining = gameStatus !== undefined ? gameStatus.playsRemaining : maxPlays;
+  const outOfPlays = gameStatus !== undefined && playsRemaining <= 0;
 
   return (
     <div className="flex flex-col min-h-screen bg-background pb-20">
@@ -184,7 +186,7 @@ export function Game() {
                 </motion.div>
               )}
 
-              {playsRemaining > 0 ? (
+              {!outOfPlays ? (
                 <motion.button
                   whileTap={{ scale: 0.95 }}
                   onClick={startGame}
